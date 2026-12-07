@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕯️</text></svg>">
+<title>The Keeper's Last Night — a point-and-click mystery</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="topbar">
+  <div id="brand">🕯️ The Keeper's Last Night</div>
+  <div id="stormbox">
+    <div id="stormlabel">Storm 0%</div>
+    <div id="stormbar"><div id="stormfill"></div></div>
+  </div>
+</header>
+<main>
+  <div id="frame">
+    <div id="stage"></div>
+    <div id="hotspots"></div>
+    <div id="endscreen" hidden>
+      <h2></h2>
+      <p></p>
+      <button id="restart">Keep the light again</button>
+    </div>
+  </div>
+  <p id="message"></p>
+  <div id="inventorybar"><span class="invlabel">Carrying:</span><span id="inventory"></span></div>
+  <p id="howto">Click the labelled places to search, travel, and use what you find. The lamp needs <b>oil</b>, a <b>trimmed wick</b>, and <b>matches</b> — the last keeper left notes. Every click lets the storm closer. Light the lamp before it reaches 100%.</p>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
