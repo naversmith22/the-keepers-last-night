@@ -3,6 +3,12 @@
 // Win: light the lighthouse lamp before the storm meter reaches 100.
 // Lose: the storm reaches 100 first. Idle or wandering clicks waste storm budget,
 // so a solver that clicks with intent wins and one that flails loses.
+//
+// The lamp needs four things, in any order the keeper can manage them:
+// oil from the cellar, a wick trimmed with the drawer scissors, glass polished
+// with the sailcloth from the rowboat, and the storm matches by the lamp.
+// The old keeper's logbook names all four; the rocks scene holds the cloth,
+// so the shore is part of the puzzle, not just scenery.
 
 export const SCENES = ['cottage', 'cellar', 'lamp', 'rocks'];
 
@@ -17,8 +23,10 @@ export function newGame() {
       logbookRead: false,
       lampFilled: false,
       wickTrimmed: false,
+      glassCleaned: false,
       lampLit: false,
       shellTaken: false,
+      clothTaken: false,
     },
     storm: 0,
     moves: 0,
@@ -45,6 +53,55 @@ function advanceStorm(state, amount) {
     state.status = 'lost';
     state.message = 'The storm broke over the rocks and the light never came. The sea keeps its secret tonight.';
   }
+}
+
+// The four lamp steps, in the order the logbook teaches them. Each step knows
+// the item it needs, the flag it sets, the line it says when done, and the
+// refusal the lamp gives while it is the first step still undone.
+const LAMP_STEPS = [
+  {
+    flag: 'lampFilled',
+    item: 'oil-can',
+    done: 'Oil glugs into the reservoir. The gauge needle climbs to full.',
+    refusal: 'The reservoir is dry. The lamp needs oil — the logbook said the cellar.',
+  },
+  {
+    flag: 'wickTrimmed',
+    item: 'scissors',
+    done: 'Snip. The charred wick falls away; the new edge is clean and even.',
+    refusal: 'The wick is a blackened stump. Untrimmed, it would only smoke — the drawer held scissors.',
+  },
+  {
+    flag: 'glassCleaned',
+    item: 'sailcloth',
+    done: 'Sailcloth squeaks over the glass in slow circles. The soot film lifts, and the lens beyond it sharpens.',
+    refusal: 'The lamp glass is filmed with soot; lit like this, the light would strangle. Something rough to polish with — sailcloth, maybe, down by the boat.',
+  },
+];
+
+// One click on the lamp: do the first unfinished step whose item is in hand.
+// Steps can be done out of logbook order (polish first, if you carried the
+// cloth up early); when no step is actionable, the lamp names the first
+// unfinished one, so every refusal is a hint.
+function tendLamp(state) {
+  if (state.flags.lampLit) {
+    return say(state, 'The lamp burns steady, throwing its road across the water.');
+  }
+  for (const step of LAMP_STEPS) {
+    if (!state.flags[step.flag] && has(state, step.item)) {
+      state.flags[step.flag] = true;
+      return say(state, step.done);
+    }
+  }
+  const ready = LAMP_STEPS.every((step) => state.flags[step.flag]);
+  if (ready && has(state, 'matches')) {
+    state.flags.lampLit = true;
+    state.status = 'won';
+    return say(state, 'The match flares. The wick catches. Light rolls out over the black water — and somewhere out there, a ship turns toward it. You kept the light.');
+  }
+  const missing = LAMP_STEPS.find((step) => !state.flags[step.flag]);
+  if (missing) return say(state, missing.refusal);
+  return say(state, 'Everything is ready but the flame. You need the storm matches, here by the lamp.');
 }
 
 // Apply one player action. Returns the (mutated) state.
@@ -95,9 +152,11 @@ export function act(state, action) {
       return say(state, 'Empty but for a smell of cedar.');
     case 'logbook':
       state.flags.logbookRead = true;
-      return say(state, '"Oil in the cellar. Trim the wick or it smokes. Matches by the lamp. — E." The last keeper\'s hand, steady to the end.');
+      return say(state, '"Oil in the cellar. Trim the wick or it smokes. Polish the glass — sailcloth in the boat. Matches by the lamp. — E." The last keeper\'s hand, steady to the end.');
     case 'window':
-      return say(state, `Through salt-streaked glass: the storm wall, ${100 - state.storm}% of the sky still clear.`);
+      return say(state, state.storm >= 80
+        ? 'Through salt-streaked glass: the storm wall is nearly overhead, and the sea has gone the colour of slate. Whatever is left to do, do it now.'
+        : `Through salt-streaked glass: the storm wall, ${100 - state.storm}% of the sky still clear.`);
 
     // Cellar
     case 'oilcan':
@@ -109,7 +168,7 @@ export function act(state, action) {
     case 'barrel':
       return say(state, 'Salt pork and pickles. Provisions for a keeper who expected to stay.');
     case 'photograph':
-      return say(state, 'A photograph: two keepers, one lamp, 1911. Someone has written "we kept it burning" on the back.');
+      return say(state, 'A photograph: two keepers, one lamp, 1911. On the back, in pencil: "E. kept it burning through the winter of the great wreck."');
 
     // Lamp room
     case 'matches':
@@ -119,27 +178,13 @@ export function act(state, action) {
       }
       return say(state, 'The tin is already in your pocket.');
     case 'lamp':
-      if (state.flags.lampLit) return say(state, 'The lamp burns steady, throwing its road across the water.');
-      if (!state.flags.lampFilled && has(state, 'oil-can')) {
-        state.flags.lampFilled = true;
-        return say(state, 'Oil glugs into the reservoir. The gauge needle climbs to full.');
-      }
-      if (!state.flags.wickTrimmed && has(state, 'scissors')) {
-        state.flags.wickTrimmed = true;
-        return say(state, 'Snip. The charred wick falls away; the new edge is clean and even.');
-      }
-      if (state.flags.lampFilled && state.flags.wickTrimmed && has(state, 'matches')) {
-        state.flags.lampLit = true;
-        state.status = 'won';
-        return say(state, 'The match flares. The wick catches. Light rolls out over the black water — and somewhere out there, a ship turns toward it. You kept the light.');
-      }
-      if (!state.flags.lampFilled) return say(state, 'The reservoir is dry. The lamp needs oil — the logbook said the cellar.');
-      if (!state.flags.wickTrimmed) return say(state, 'The wick is a blackened stump. Untrimmed, it would only smoke.');
-      return say(state, 'Everything is ready but the flame. You need matches.');
+      return tendLamp(state);
     case 'lens':
-      return say(state, 'The great lens, polished to a mirror. It waits for fire the way a bell waits for a hand.');
+      return say(state, state.flags.glassCleaned
+        ? 'The great lens, clear now, polished to a mirror. It waits for fire the way a bell waits for a hand.'
+        : 'The great lens behind soot-filmed glass. Even lit, this light would come out strangled.');
     case 'telescope':
-      return say(state, `Through the telescope: white water, and a small ship pitching far out. She is counting on this light.`);
+      return say(state, 'Through the telescope: white water, and a small ship pitching far out. She is counting on this light.');
 
     // Rocks
     case 'shell':
@@ -150,9 +195,16 @@ export function act(state, action) {
       }
       return say(state, 'The tide pools hold only reflections now.');
     case 'boat':
+      if (!state.flags.clothTaken) {
+        state.flags.clothTaken = true;
+        state.inventory.push('sailcloth');
+        return say(state, 'Under the rowboat\'s thwart: a folded square of sailcloth, stiff with salt. Rough enough to polish lamp glass.');
+      }
       return say(state, 'The rowboat is hauled high and lashed down. Nobody leaves tonight; the light is the only way out — for them.');
     case 'gull':
-      return say(state, 'A gull watches you with one bright eye, unbothered. It has seen keepers come and go.');
+      return say(state, state.flags.clothTaken
+        ? 'A gull watches you with one bright eye, unbothered. It has seen keepers come and go.'
+        : 'A gull watches you with one bright eye, then looks pointedly at the rowboat, where something pale is folded under the seat.');
 
     default:
       return say(state, 'Nothing answers that.');
@@ -170,6 +222,9 @@ export function sceneIntro(scene) {
 }
 
 // The intended solution, for tests and the dossier: intent wins with storm to spare.
+// Cottage (key, scissors) → cellar (oil) → rocks (sailcloth) → lamp room
+// (matches, then fill, trim, polish, light): 14 moves, storm 65%.
 export const SOLUTION = [
-  'coat', 'drawer', 'go:cellar', 'oilcan', 'go:lamp', 'matches', 'lamp', 'lamp', 'lamp',
+  'coat', 'drawer', 'go:cellar', 'oilcan', 'go:cottage', 'go:rocks', 'boat',
+  'go:cottage', 'go:lamp', 'matches', 'lamp', 'lamp', 'lamp', 'lamp',
 ];
