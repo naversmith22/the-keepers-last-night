@@ -29,11 +29,13 @@ no dependencies: plain ES modules and inline SVG scenes drawn in code.
   what you find. The keeper stands in every scene, lantern in hand.
 - The puzzle chain: the coat on the hook holds a brass key; the stuck drawer
   holds wick scissors; the logbook tells you why both matter. Unlock the
-  cellar, take the oil can, climb to the lamp room, take the storm matches,
-  fill the lamp, trim the wick, and light it.
+  cellar, take the oil can, fetch the sailcloth from the rowboat on the
+  rocks, climb to the lamp room, take the storm matches, fill the lamp, trim
+  the wick, polish the soot-filmed glass, and light it. The lamp steps work
+  in any order — every refusal names the step still missing.
 - The storm is the clock: +5% for every action, +4% for every trip between
-  scenes. The intended solution lights the lamp at 43% in 9 moves; idle
-  clicking loses at 100%.
+  scenes. The intended solution lights the lamp at 65% in 14 moves; idle
+  clicking loses at 100%. Past 80% the sky starts throwing lightning.
 - A spiral shell hides in the tide pool for keepers who look twice.
 - Win and lose end screens with restart; terminal states are sticky and
   every replay is deterministic.
@@ -41,8 +43,9 @@ no dependencies: plain ES modules and inline SVG scenes drawn in code.
 All rules live in `game/src/state.js`, independent of the rendering.
 `node tests/playthrough-test.mjs` plays the game headlessly: the intended
 solution must win with storm to spare, wandering must lose, the locked
-cellar and the dry lamp must refuse, and a fixed action sequence must
-reproduce exactly (13 checks).
+cellar and the sooty lamp must refuse by name, lamp steps must work out of
+logbook order, and a fixed action sequence must reproduce exactly
+(24 checks).
 
 ## Layout
 
